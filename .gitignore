@@ -1,1 +1,32 @@
+
+# Git
+.git/
+.gitignore
+
+# IDEs
 .idea/
+.vscode/
+*.iml
+
+# Maven build output
+target/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+mechanicflow-signing.p12
+
+# Logs
+*.log
+logs/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.swp
+*.bak
