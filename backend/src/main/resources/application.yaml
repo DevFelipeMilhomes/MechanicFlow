@@ -43,6 +43,16 @@ app:
       keystore-password: ${JWK_KEYSTORE_PASSWORD}
       key-alias: mechanicflow-signing
 
+  bootstrap:
+    admin:
+      enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+      name: ${BOOTSTRAP_ADMIN_NAME:}
+      username: ${BOOTSTRAP_ADMIN_USERNAME:}
+      phone: ${BOOTSTRAP_ADMIN_PHONE:}
+      cpf: ${BOOTSTRAP_ADMIN_CPF:}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+
 springdoc:
   paths-to-match: /api/**
   swagger-ui:

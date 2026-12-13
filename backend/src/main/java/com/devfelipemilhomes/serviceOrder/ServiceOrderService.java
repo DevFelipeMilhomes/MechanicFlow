@@ -6,7 +6,7 @@ import com.devfelipemilhomes.exception.ResourceNotFoundException;
 import com.devfelipemilhomes.part.Part;
 import com.devfelipemilhomes.part.PartRepository;
 import com.devfelipemilhomes.professional.ProfessionalRepository;
-import com.devfelipemilhomes.security.CustomUserDetails;
+import com.devfelipemilhomes.security.user.CustomUserDetails;
 import com.devfelipemilhomes.serviceItem.ServiceItem;
 import com.devfelipemilhomes.serviceItem.ServiceItemRepository;
 import com.devfelipemilhomes.serviceOrder.exception.ReservationNotYetReturned;
