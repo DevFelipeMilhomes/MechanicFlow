@@ -53,6 +53,29 @@ app:
       email: ${BOOTSTRAP_ADMIN_EMAIL:}
       password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
+management:
+  server:
+    port: 8081
+
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+  metrics:
+    tags:
+      application: mechanicflow
+
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 springdoc:
   paths-to-match: /api/**
   swagger-ui:
