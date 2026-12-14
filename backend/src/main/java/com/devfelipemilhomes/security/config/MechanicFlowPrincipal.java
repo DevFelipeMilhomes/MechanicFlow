@@ -1,4 +1,4 @@
-package com.devfelipemilhomes.security;
+package com.devfelipemilhomes.security.config;
 
 import java.util.List;
 

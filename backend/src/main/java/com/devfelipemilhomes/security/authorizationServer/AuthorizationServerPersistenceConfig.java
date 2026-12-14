@@ -1,7 +1,7 @@
 package com.devfelipemilhomes.security.authorizationServer;
 
-import com.devfelipemilhomes.security.CustomOidcUser;
-import com.devfelipemilhomes.security.CustomUserDetails;
+import com.devfelipemilhomes.security.user.CustomOidcUser;
+import com.devfelipemilhomes.security.user.CustomUserDetails;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;

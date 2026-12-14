@@ -1,14 +1,14 @@
-package com.devfelipemilhomes.security;
+package com.devfelipemilhomes.security.user;
 
+import com.devfelipemilhomes.security.config.MechanicFlowPrincipal;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
-import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 import java.util.Collection;
 import java.util.List;
 
-public final class CustomOidcUser extends DefaultOidcUser implements MechanicFlowPrincipal{
+public final class CustomOidcUser extends DefaultOidcUser implements MechanicFlowPrincipal {
 
     private final Long appUserId;
     private final Long professionalId;

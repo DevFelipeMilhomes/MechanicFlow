@@ -1,5 +1,6 @@
-package com.devfelipemilhomes.security;
+package com.devfelipemilhomes.security.user;
 
+import com.devfelipemilhomes.security.config.MechanicFlowPrincipal;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.security.core.GrantedAuthority;

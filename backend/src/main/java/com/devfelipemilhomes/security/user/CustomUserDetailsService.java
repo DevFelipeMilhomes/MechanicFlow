@@ -1,4 +1,4 @@
-package com.devfelipemilhomes.security;
+package com.devfelipemilhomes.security.user;
 
 import com.devfelipemilhomes.appUser.AppUser;
 import com.devfelipemilhomes.appUser.UserRepository;

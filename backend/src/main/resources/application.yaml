@@ -5,8 +5,8 @@ spring:
 
   datasource:
     url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -22,8 +22,8 @@ spring:
       client:
         registration:
           google:
-            client-id: ${OAUTH_CLIENT_ID}
-            client-secret: ${OAUTH_CLIENT_SECRET}
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
             scope:
               - openid
               - profile
@@ -31,11 +31,59 @@ spring:
 
 app:
   oauth2:
-    postman-client-secret: ${MECHANICFLOW_POSTMAN_CLIENT_SECRET}
+    postman-client-secret: ${POSTMAN_CLIENT_SECRET}
+  openapi:
+    authorization-url: ${OPENAPI_AUTHORIZATION_URL}
+    token-url: ${OPENAPI_TOKEN_URL}
 
   security:
     issuer: ${MECHANICFLOW_ISSUER:http://localhost:8080}
     jwk:
-      keystore-location: ${MECHANICFLOW_JWK_KEYSTORE}
-      keystore-password: ${MECHANICFLOW_JWK_KEYSTORE_PASSWORD}
+      keystore-location: ${JWK_KEYSTORE}
+      keystore-password: ${JWK_KEYSTORE_PASSWORD}
       key-alias: mechanicflow-signing
+
+  bootstrap:
+    admin:
+      enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+      name: ${BOOTSTRAP_ADMIN_NAME:}
+      username: ${BOOTSTRAP_ADMIN_USERNAME:}
+      phone: ${BOOTSTRAP_ADMIN_PHONE:}
+      cpf: ${BOOTSTRAP_ADMIN_CPF:}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+
+management:
+  server:
+    port: 8081
+
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+  metrics:
+    tags:
+      application: mechanicflow
+
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+springdoc:
+  paths-to-match: /api/**
+  swagger-ui:
+    path: /swagger-ui.html
+    oauth2-redirect-url: http://localhost:8080/swagger-ui/oauth2-redirect.html
+    oauth:
+      client-id: mechanicflow-swagger-ui
+      scopes:
+        - mechanicflow.api
+      use-pkce-with-authorization-code-grant: true
+    disable-swagger-default-url: true

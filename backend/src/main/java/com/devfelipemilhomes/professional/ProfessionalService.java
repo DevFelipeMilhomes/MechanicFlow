@@ -3,6 +3,7 @@ package com.devfelipemilhomes.professional;
 import com.devfelipemilhomes.exception.ResourceNotFoundException;
 import com.devfelipemilhomes.professional.dto.ProfessionalRequestDTO;
 import com.devfelipemilhomes.professional.dto.ProfessionalResponseDTO;
+import com.devfelipemilhomes.role.Role;
 import com.devfelipemilhomes.role.RoleRepository;
 import com.devfelipemilhomes.role.dto.RoleAssignRequestDTO;
 import org.springframework.data.domain.Example;
@@ -107,5 +108,17 @@ public class ProfessionalService {
         List<Professional> professionalList = repository.findAll(professionalExample);
 
         return professionalList.stream().map(mapper::toResponse).toList();
+    }
+
+    public void createProfessionalAdminBootstrap(String name, String cpf, String phone, String email){
+        Professional professional = new Professional();
+        Role role = roleRepository.findByName("GERENTE");
+        professional.setName(name);
+        professional.setCpf(cpf);
+        professional.setPhone(phone);
+        professional.setEmail(email);
+        professional.getRoles().add(role);
+
+        repository.save(professional);
     }
 }

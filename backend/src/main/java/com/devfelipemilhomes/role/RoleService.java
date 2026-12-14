@@ -55,4 +55,18 @@ public class RoleService {
         Role role = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Role not found"));
         repository.delete(role);
     }
+
+    public boolean existsRoleGerente(){
+        return repository.existsByName("GERENTE");
+    }
+
+    public void createInitialRoles(){
+        Role roleGerente = new Role();
+        roleGerente.setName("GERENTE");
+        Role roleMecanico = new Role();
+        roleMecanico.setName("MECANICO");
+
+        repository.save(roleGerente);
+        repository.save(roleMecanico);
+    }
 }

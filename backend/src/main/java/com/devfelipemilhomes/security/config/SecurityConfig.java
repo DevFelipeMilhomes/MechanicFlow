@@ -1,9 +1,9 @@
-package com.devfelipemilhomes.security;
+package com.devfelipemilhomes.security.config;
 
+import com.devfelipemilhomes.security.user.CustomOidcUserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 
 @Configuration
 @EnableWebSecurity
@@ -37,6 +38,27 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    @Order(0)
+    SecurityFilterChain actuatorSecurityFilterChain(
+            HttpSecurity http) throws Exception {
+
+        http.securityMatcher(EndpointRequest.toAnyEndpoint());
+
+        http.authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                        EndpointRequest.to(
+                                "health",
+                                "prometheus",
+                                "metrics"
+                        )
+                ).permitAll()
+                .anyRequest().denyAll()
+        );
+
+        return http.build();
     }
 
     @Bean
@@ -111,7 +133,11 @@ public class SecurityConfig {
 
     @Bean
     @Order(3)
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, CustomOidcUserService customOidcUserService) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            CustomOidcUserService customOidcUserService
+    ) throws Exception {
+
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(Customizer.withDefaults())
@@ -120,12 +146,19 @@ public class SecurityConfig {
                         .userInfoEndpoint(userInfo -> userInfo
                                 .oidcUserService(customOidcUserService)
                         )
-                        .defaultSuccessUrl("/auth/me", true))
-                .authorizeHttpRequests(
-                        auth -> auth
-                                .requestMatchers(HttpMethod.POST, "/users/**", "/error", "/favicon.ico").permitAll()
-                                .anyRequest()
-                                .authenticated()
+                        .defaultSuccessUrl("/auth/me", true)
+                )
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/error",
+                                "/favicon.ico",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml"
+                        ).permitAll()
+                        .anyRequest().authenticated()
                 )
                 .build();
     }

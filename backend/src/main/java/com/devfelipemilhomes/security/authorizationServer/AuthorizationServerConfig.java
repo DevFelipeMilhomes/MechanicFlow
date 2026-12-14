@@ -1,7 +1,6 @@
 package com.devfelipemilhomes.security.authorizationServer;
 
-import com.devfelipemilhomes.security.CustomOidcUser;
-import com.devfelipemilhomes.security.MechanicFlowPrincipal;
+import com.devfelipemilhomes.security.config.MechanicFlowPrincipal;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
