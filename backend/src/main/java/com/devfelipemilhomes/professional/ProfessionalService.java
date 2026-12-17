@@ -29,7 +29,7 @@ public class ProfessionalService {
         this.roleRepository = roleRepository;
     }
 
-    @PreAuthorize("hasRole('GERENTE'")
+    @PreAuthorize("hasRole('GERENTE')")
     public ProfessionalResponseDTO create(ProfessionalRequestDTO dto){
         Professional professional = mapper.toEntity(dto);
         validator.validate(professional, dto.roleIds());
