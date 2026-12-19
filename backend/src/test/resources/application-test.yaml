@@ -1,0 +1,19 @@
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: integration-test
+            client-secret: unused-in-tests
+app:
+  bootstrap:
+    admin:
+      enabled: false
+  security:
+    issuer: https://issuer.invalid
+  oauth2:
+    postman-client-secret: unused-in-tests
+  openapi:
+    authorization-url: https://issuer.invalid/oauth2/authorize
+    token-url: https://issuer.invalid/oauth2/token
