@@ -78,7 +78,7 @@ public abstract class PostgresITSupport {
 
     @BeforeEach
     void clearDomainData() {
-        db.execute("TRUNCATE client, professional, role, vehicle CASCADE");
+        db.execute("TRUNCATE client, professional, role, vehicle, part, service_item, stock CASCADE");
     }
 
     protected static String bearer(String role, String scope) throws Exception {
