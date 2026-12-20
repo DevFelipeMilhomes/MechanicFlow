@@ -16,6 +16,7 @@ public class CustomUserDetails implements UserDetails, MechanicFlowPrincipal {
     private final Long professionalId;
     private final String username;
     private final String password;
+    private final boolean enabled;
     private final List<String> roleNames;
     private final Collection<? extends GrantedAuthority> authorities;
 
@@ -24,12 +25,14 @@ public class CustomUserDetails implements UserDetails, MechanicFlowPrincipal {
             Long appUserId,
             String username,
             String password,
-            List<String> roleNames
+            List<String> roleNames,
+            boolean enabled
     ) {
         this.professionalId = professionalId;
         this.appUserId = appUserId;
         this.username = username;
         this.password = password;
+        this.enabled = enabled;
         this.roleNames = List.copyOf(roleNames);
 
         this.authorities = roleNames.stream()
@@ -42,14 +45,16 @@ public class CustomUserDetails implements UserDetails, MechanicFlowPrincipal {
             @JsonProperty("professionalId") Long professionalId,
             @JsonProperty("appUserId") Long appUserId,
             @JsonProperty("username") String username,
-            @JsonProperty("roleNames") List<String> roleNames
+            @JsonProperty("roleNames") List<String> roleNames,
+            @JsonProperty("enabled") boolean enabled
     ) {
         return new CustomUserDetails(
                 professionalId,
                 appUserId,
                 username,
                 null,
-                roleNames
+                roleNames,
+                enabled
         );
     }
 
@@ -98,6 +103,6 @@ public class CustomUserDetails implements UserDetails, MechanicFlowPrincipal {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 }

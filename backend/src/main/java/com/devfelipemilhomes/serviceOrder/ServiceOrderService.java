@@ -6,7 +6,6 @@ import com.devfelipemilhomes.exception.ResourceNotFoundException;
 import com.devfelipemilhomes.part.Part;
 import com.devfelipemilhomes.part.PartRepository;
 import com.devfelipemilhomes.professional.ProfessionalRepository;
-import com.devfelipemilhomes.security.user.CustomUserDetails;
 import com.devfelipemilhomes.serviceItem.ServiceItem;
 import com.devfelipemilhomes.serviceItem.ServiceItemRepository;
 import com.devfelipemilhomes.serviceOrder.exception.ReservationNotYetReturned;
@@ -31,6 +30,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,16 +76,7 @@ public class ServiceOrderService {
 
     @PreAuthorize("hasRole('MECANICO')")
     public ServiceOrderResponseDTO create(ServiceOrderRequestDTO dto){
-        Authentication authentication =
-                SecurityContextHolder.getContext()
-                        .getAuthentication();
-
-        assert authentication != null;
-        CustomUserDetails userDetails =
-                (CustomUserDetails) authentication.getPrincipal();
-
-        assert userDetails != null;
-        Long professionalId = userDetails.getProfessionalId();
+        Long professionalId = currentProfessionalId();
         ServiceOrder serviceOrder = mapper.toEntity(
                 dto,
                 clientRepository.findById(dto.clientId()).orElseThrow(()->new ResourceNotFoundException("Client not found")),
@@ -289,19 +280,23 @@ public class ServiceOrderService {
     }
 
     private static void verifyAccessServiceOrder(Long professionalIdServiceOrder){
-        Authentication authentication =
-                SecurityContextHolder.getContext()
-                        .getAuthentication();
-
-        assert authentication != null;
-        CustomUserDetails userDetails =
-                (CustomUserDetails) authentication.getPrincipal();
-
-        assert userDetails != null;
-        Long professionalId = userDetails.getProfessionalId();
-
+        Long professionalId = currentProfessionalId();
         if(!professionalId.equals(professionalIdServiceOrder)){
             throw new AccessDeniedException("Access denied");
         }
+    }
+
+    private static Long currentProfessionalId() {
+        Authentication authentication =
+                SecurityContextHolder.getContext()
+                        .getAuthentication();
+        if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
+            throw new AccessDeniedException("Access denied");
+        }
+        Object claim = jwtAuthentication.getToken().getClaim("professional_id");
+        if (claim instanceof Number number && number.longValue() > 0) {
+            return number.longValue();
+        }
+        throw new AccessDeniedException("Access denied");
     }
 }

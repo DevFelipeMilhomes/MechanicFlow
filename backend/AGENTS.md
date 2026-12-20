@@ -50,10 +50,22 @@ O `Dockerfile` define o build e a imagem de execução. Não há arquivo Compose
 ## Alterações e verificação
 
 - Faça mudanças limitadas ao objetivo solicitado e preserve as decisões arquiteturais existentes.
+- Antes de implementar, defina o comportamento observável, confira os caminhos de erro e prefira mudanças pequenas que mantenham controllers, services, DTOs, banco e documentação coerentes.
+- Não use `assert` da linguagem Java para validar entrada, identidade ou invariantes que precisem valer em produção; trate falhas explicitamente.
 - Para mudanças de comportamento, atualize ou acrescente testes pertinentes quando autorizado. Cubra também as restrições do banco e a autorização quando fizerem parte do fluxo.
+- Escolha testes unitários para regras isoladas e testes de integração para filtros HTTP, transações, migrations e restrições SQL. Diferencie JWT simulado de token assinado e validado pelo decoder real; verifique resultados e ausência de efeitos indevidos.
+- Use dados de teste sintéticos e isolados. Não afrouxe filtros ou autorização nos testes; mantenha o ambiente de teste representativo do fluxo de produção.
 - Atualize as anotações OpenAPI e a documentação pertinente quando alterar contratos ou comportamento documentado.
 - Relate o que foi alterado, como foi verificado e o que permanece sem validação. Não apresente análise estática como resultado de teste executado.
 - Se a regra desejada for ambígua, exponha a evidência encontrada e peça esclarecimento antes de fixar uma nova decisão de negócio.
+
+## Revisão de segurança
+
+- Ao alterar autenticação ou autorização, confira a ordem das `SecurityFilterChain`, os matchers de todos os endpoints envolvidos e as regras de método, escopo, papel e identidade do recurso.
+- Em OAuth2/OIDC e JWT, examine vínculo com conta local, estado do usuário, PKCE, redirecionamentos, ciclo de tokens, assinatura, emissor, validade e claims exigidos pelo contrato. Preserve a proteção de sessão e CSRF onde aplicável.
+- Avalie exposição de Actuator, OpenAPI e endpoints OAuth2; não use serviços externos ou dados reais para testar autenticação sem autorização específica.
+
+As skills locais para essas tarefas estão em `skills/spring-boot-testing/SKILL.md` e `skills/security-review/SKILL.md`.
 
 ## Git e operações destrutivas
 

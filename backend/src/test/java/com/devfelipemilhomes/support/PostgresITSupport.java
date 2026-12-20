@@ -86,6 +86,10 @@ public abstract class PostgresITSupport {
         var claims = new JWTClaimsSet.Builder().subject("test-user").issuer(ISSUER)
                 .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(300)))
                 .claim("roles", List.of(role)).claim("scope", scope).build();
+        return bearer(claims);
+    }
+
+    protected static String bearer(JWTClaimsSet claims) throws Exception {
         var token = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
         token.sign(new RSASSASigner(KEY));
         return "Bearer " + token.serialize();

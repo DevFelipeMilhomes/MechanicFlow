@@ -73,10 +73,11 @@ public class UserService {
                 .toLowerCase(Locale.ROOT);
     }
 
-    public void createAdminBootstrap(String username, String password){
+    public void createAdminBootstrap(String username, String password, Long professionalId){
         AppUser user = new AppUser();
         String encodePassword = encoder.encode(password);
-        Professional professional = professionalRepository.findById(1L).orElseThrow(()->new ResourceNotFoundException("Professional not found"));
+        Professional professional = professionalRepository.findById(professionalId)
+                .orElseThrow(()->new ResourceNotFoundException("Professional not found"));
         user.setUsername(username);
         user.setPassword(encodePassword);
         user.setEmail(professional.getEmail());

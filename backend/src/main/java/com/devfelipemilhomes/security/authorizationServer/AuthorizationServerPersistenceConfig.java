@@ -58,6 +58,7 @@ public class AuthorizationServerPersistenceConfig {
                 BasicPolymorphicTypeValidator.builder()
                         .allowIfSubType(CustomUserDetails.class)
                         .allowIfSubType(CustomOidcUser.class)
+                        .allowIfSubType(Long.class)
                         .allowIfSubType("java.util.ImmutableCollections$");
 
         return JsonMapper.builder()

@@ -84,4 +84,26 @@ class AppUserIdentityServiceTest {
                         assertThat(exception.getError().getErrorCode()).isEqualTo("Google account already linked"));
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void disabledLinkedAccountCannotAuthenticate() {
+        var existing = user("sub", "GERENTE");
+        existing.setEnabled(false);
+        when(repository.findByGoogleSub("sub")).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.resolveGoogleUser("sub", null, false))
+                .isInstanceOf(OAuth2AuthenticationException.class);
+    }
+
+    @Test
+    void disabledAccountCannotBeLinkedByVerifiedEmail() {
+        var existing = user(null, "GERENTE");
+        existing.setEnabled(false);
+        when(repository.findByEmailIgnoreCase("alice@example.invalid")).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.resolveGoogleUser("new-sub", "alice@example.invalid", true))
+                .isInstanceOf(OAuth2AuthenticationException.class);
+        assertThat(existing.getGoogleSub()).isNull();
+        verify(repository, never()).save(any());
+    }
 }

@@ -72,14 +72,15 @@ class UserServiceTest {
     }
 
     @Test
-    void bootstrapUsesFirstProfessionalAndEncodedPassword() {
-        when(professionals.findById(1L)).thenReturn(Optional.of(professional()));
+    void bootstrapUsesCreatedProfessionalAndEncodedPassword() {
+        when(professionals.findById(42L)).thenReturn(Optional.of(professional()));
         when(encoder.encode("bootstrap-secret")).thenReturn("encoded-secret");
-        service.createAdminBootstrap("admin", "bootstrap-secret");
+        service.createAdminBootstrap("admin", "bootstrap-secret", 42L);
         var saved = org.mockito.ArgumentCaptor.forClass(AppUser.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getUsername()).isEqualTo("admin");
         assertThat(saved.getValue().getPassword()).isEqualTo("encoded-secret");
         assertThat(saved.getValue().getEmail()).isEqualTo("pro@example.invalid");
+        verify(professionals).findById(42L);
     }
 }
