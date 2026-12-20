@@ -32,7 +32,7 @@ class StockServiceTest {
         stock.setQuantityOnHand(onHand);
         stock.setQuantityReserved(reserved);
         when(partRepository.findById(4L)).thenReturn(Optional.of(part));
-        when(repository.findByPart(part)).thenReturn(stock);
+        when(repository.findByPartForUpdate(part)).thenReturn(Optional.of(stock));
         return stock;
     }
 

@@ -116,6 +116,8 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        OPEN e IN_PROGRESS são estados editáveis. CANCELLED exige motivo
+        e não pode haver reserva de peça não consumida ao encerrar a ordem.
         """
     )
     @ApiResponses({
@@ -190,6 +192,7 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        A ordem deve estar OPEN ou IN_PROGRESS.
         """
     )
     @ApiResponses({
@@ -234,6 +237,7 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        A ordem deve estar OPEN ou IN_PROGRESS.
         """
     )
     @ApiResponses({
@@ -278,6 +282,7 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        A ordem deve estar OPEN ou IN_PROGRESS.
         """
     )
     @ApiResponses({
@@ -325,6 +330,9 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        A ordem deve estar OPEN ou IN_PROGRESS. Sem quantidade informada,
+        devolve toda a reserva não consumida. Uma associação sem consumo
+        é removida após a devolução total.
         """
     )
     @ApiResponses({
@@ -372,6 +380,7 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        A ordem deve estar OPEN ou IN_PROGRESS.
         """
     )
     @ApiResponses({
@@ -416,6 +425,7 @@ public class ServiceOrderController {
         Exige autenticação OAuth2,
         escopo mechanicflow.api
         e papel MECANICO.
+        A ordem deve estar OPEN ou IN_PROGRESS.
         """
     )
     @ApiResponses({
