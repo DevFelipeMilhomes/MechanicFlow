@@ -110,7 +110,7 @@ public class ProfessionalService {
         return professionalList.stream().map(mapper::toResponse).toList();
     }
 
-    public void createProfessionalAdminBootstrap(String name, String cpf, String phone, String email){
+    public Long createProfessionalAdminBootstrap(String name, String cpf, String phone, String email){
         Professional professional = new Professional();
         Role role = roleRepository.findByName("GERENTE");
         professional.setName(name);
@@ -119,6 +119,6 @@ public class ProfessionalService {
         professional.setEmail(email);
         professional.getRoles().add(role);
 
-        repository.save(professional);
+        return repository.save(professional).getId();
     }
 }

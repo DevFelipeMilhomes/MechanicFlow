@@ -139,7 +139,6 @@ public class SecurityConfig {
     ) throws Exception {
 
         return http
-                .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(Customizer.withDefaults())
                 .formLogin(Customizer.withDefaults())
                 .oauth2Login(oauth2 -> oauth2

@@ -7,6 +7,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @ConditionalOnProperty(
@@ -34,6 +35,7 @@ public class AdminBootstrap implements ApplicationRunner {
     }
 
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
 
         if (roleService.existsRoleGerente()) {
@@ -41,13 +43,13 @@ public class AdminBootstrap implements ApplicationRunner {
         }
 
         roleService.createInitialRoles();
-        professionalService.createProfessionalAdminBootstrap(
+        Long professionalId = professionalService.createProfessionalAdminBootstrap(
                 properties.getName(),
                 properties.getCpf(),
                 properties.getPhone(),
                 properties.getEmail()
         );
-        userService.createAdminBootstrap(properties.getUsername(), properties.getPassword());
+        userService.createAdminBootstrap(properties.getUsername(), properties.getPassword(), professionalId);
     }
 }
 

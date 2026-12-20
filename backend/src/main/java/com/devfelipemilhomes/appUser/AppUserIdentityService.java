@@ -50,6 +50,10 @@ public class AppUserIdentityService {
                             "User not registered"
                     ));
 
+            if (!userWithEmail.isEnabled()) {
+                throw new OAuth2AuthenticationException("User disabled");
+            }
+
             if (StringUtils.hasText(userWithEmail.getGoogleSub())
                     && !userWithEmail.getGoogleSub().equals(googleSub)) {
                 throw new OAuth2AuthenticationException("Google account already linked");
@@ -61,9 +65,10 @@ public class AppUserIdentityService {
 
         AppUser appUser = appUserRepository
                 .findByGoogleSub(googleSub)
-                .orElse(null);
-
-        assert appUser != null;
+                .orElseThrow(() -> new OAuth2AuthenticationException("User not registered"));
+        if (!appUser.isEnabled()) {
+            throw new OAuth2AuthenticationException("User disabled");
+        }
         Professional professional = appUser.getProfessional();
 
 

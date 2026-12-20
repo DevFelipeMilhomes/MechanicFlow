@@ -42,7 +42,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 user.getId(),
                 user.getUsername(),
                 user.getPassword(),
-                roleNames
+                roleNames,
+                user.isEnabled()
         );
     }
 

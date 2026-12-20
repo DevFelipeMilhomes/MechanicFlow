@@ -91,7 +91,8 @@ public class StockService {
     @Transactional
     public void reserve(Integer quantityReserve, Long partId, ServiceOrderPart serviceOrderPart){
         Part part = partRepository.findById(partId).orElseThrow(()->new ResourceNotFoundException("Part not found"));
-        Stock stock = repository.findByPart(part);
+        Stock stock = repository.findByPartForUpdate(part)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found"));
         validator.validateReservation(quantityAvailable(stock), quantityReserve);
         stock.setQuantityReserved(stock.getQuantityReserved() + quantityReserve);
         repository.save(stock);
@@ -103,7 +104,8 @@ public class StockService {
     @Transactional
     public void consume(Integer quantityConsume, Long partId, ServiceOrderPart serviceOrderPart){
         Part part = partRepository.findById(partId).orElseThrow(()->new ResourceNotFoundException("Part not found"));
-        Stock stock = repository.findByPart(part);
+        Stock stock = repository.findByPartForUpdate(part)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found"));
         stock.setQuantityOnHand(stock.getQuantityOnHand()-quantityConsume);
         stock.setQuantityReserved(stock.getQuantityReserved()-quantityConsume);
         repository.save(stock);
@@ -115,7 +117,8 @@ public class StockService {
     @Transactional
     public void release(Integer quantityRelease, Long partId, ServiceOrderPart serviceOrderPart){
         Part part = partRepository.findById(partId).orElseThrow(()->new ResourceNotFoundException("Part not found"));
-        Stock stock = repository.findByPart(part);
+        Stock stock = repository.findByPartForUpdate(part)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found"));
         stock.setQuantityReserved(stock.getQuantityReserved()- quantityRelease);
         repository.save(stock);
         StockMoviment stockMoviment = stockMovimentMapper.toRelease(stock, quantityRelease, serviceOrderPart);

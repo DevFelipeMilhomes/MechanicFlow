@@ -6,7 +6,6 @@ import com.devfelipemilhomes.exception.ResourceNotFoundException;
 import com.devfelipemilhomes.part.Part;
 import com.devfelipemilhomes.part.PartRepository;
 import com.devfelipemilhomes.professional.ProfessionalRepository;
-import com.devfelipemilhomes.security.user.CustomUserDetails;
 import com.devfelipemilhomes.serviceItem.ServiceItem;
 import com.devfelipemilhomes.serviceItem.ServiceItemRepository;
 import com.devfelipemilhomes.serviceOrder.exception.ReservationNotYetReturned;
@@ -31,8 +30,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
 import java.util.Set;
@@ -76,16 +77,7 @@ public class ServiceOrderService {
 
     @PreAuthorize("hasRole('MECANICO')")
     public ServiceOrderResponseDTO create(ServiceOrderRequestDTO dto){
-        Authentication authentication =
-                SecurityContextHolder.getContext()
-                        .getAuthentication();
-
-        assert authentication != null;
-        CustomUserDetails userDetails =
-                (CustomUserDetails) authentication.getPrincipal();
-
-        assert userDetails != null;
-        Long professionalId = userDetails.getProfessionalId();
+        Long professionalId = currentProfessionalId();
         ServiceOrder serviceOrder = mapper.toEntity(
                 dto,
                 clientRepository.findById(dto.clientId()).orElseThrow(()->new ResourceNotFoundException("Client not found")),
@@ -102,13 +94,20 @@ public class ServiceOrderService {
     }
 
     @PreAuthorize("hasRole('MECANICO')")
+    @Transactional
     public void update(Long id, ServiceOrderUpdateDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         ServiceOrderStatus status = serviceOrder.getStatus();
 
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
 
         validateModifyStatus(dto.status(), status);
+
+        if (dto.status() == ServiceOrderStatus.OPEN || dto.status() == ServiceOrderStatus.IN_PROGRESS) {
+            serviceOrder.setStatus(dto.status());
+            repository.save(serviceOrder);
+            return;
+        }
 
         if((dto.status()==ServiceOrderStatus.CANCELLED)&&(status!=ServiceOrderStatus.CANCELLED)){
             serviceOrder.setCancelledAt(OffsetDateTime.now());
@@ -120,7 +119,6 @@ public class ServiceOrderService {
 
         if((dto.status()==ServiceOrderStatus.COMPLETED)&&(status!=ServiceOrderStatus.COMPLETED)){
             serviceOrder.setCompletedAt(OffsetDateTime.now());
-            serviceOrder.setCancellationReason(dto.cancellationReason());
             verifyReleaseToStock(serviceOrder.getServiceOrderParts());
             serviceOrder.setStatus(dto.status());
             repository.save(serviceOrder);
@@ -136,8 +134,9 @@ public class ServiceOrderService {
     @PreAuthorize("hasRole('MECANICO')")
     @Transactional
     public void addPart(Long id, ServiceOrderPartReserveDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
+        verifyModifiable(serviceOrder);
         Part part = partRepository.findById(dto.partId()).orElseThrow(()->new ResourceNotFoundException("Part not found"));
         if(serviceOrderPartRepository.existsByServiceOrderAndPart(serviceOrder, part)){
             throw new DuplicateFieldException("Part already added to the service order.");
@@ -155,8 +154,9 @@ public class ServiceOrderService {
     @PreAuthorize("hasRole('MECANICO')")
     @Transactional
     public void reserveMoreParts(Long id, ServiceOrderPartReserveMoreDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
+        verifyModifiable(serviceOrder);
         ServiceOrderPart serviceOrderPart = serviceOrderPartRepository.findById(dto.ServiceOrderPartId())
                 .orElseThrow(()->new ResourceNotFoundException("Part related to the service order not found"));
         if (!serviceOrderPart.getServiceOrder().getId().equals(id)) {
@@ -172,8 +172,9 @@ public class ServiceOrderService {
     @PreAuthorize("hasRole('MECANICO')")
     @Transactional
     public void consumePart(Long id, ServiceOrderPartConsumeDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
+        verifyModifiable(serviceOrder);
         ServiceOrderPart serviceOrderPart = serviceOrderPartRepository.findById(dto.ServiceOrderPartId())
                 .orElseThrow(()->new ResourceNotFoundException("Part related to the service order not found"));
         if (!serviceOrderPart.getServiceOrder().getId().equals(id)) {
@@ -193,8 +194,9 @@ public class ServiceOrderService {
     @PreAuthorize("hasRole('MECANICO')")
     @Transactional
     public void releaseToStock(Long id, ServiceOrderPartReleaseDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
+        verifyModifiable(serviceOrder);
         ServiceOrderPart serviceOrderPart = serviceOrderPartRepository.findById(dto.ServiceOrderPartId())
                 .orElseThrow(()->new ResourceNotFoundException("Part related to the service order not found"));
         if (!serviceOrderPart.getServiceOrder().getId().equals(id)) {
@@ -210,7 +212,7 @@ public class ServiceOrderService {
             boolean nothingUsed = serviceOrderPart.getQuantityUsed().equals(0);
 
             if(releaseAll && nothingUsed){
-                stockService.release(dto.quantityRelease(), serviceOrderPart.getPart().getId(), serviceOrderPart);
+                stockService.release(unconsumedQuantity, serviceOrderPart.getPart().getId(), null);
                 serviceOrderPartRepository.delete(serviceOrderPart);
                 return;
 
@@ -232,10 +234,12 @@ public class ServiceOrderService {
     }
 
     @PreAuthorize("hasRole('MECANICO')")
+    @Transactional
     public void addServiceItem(Long id, ServiceOrderServiceItemAddDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id)
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id)
                 .orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
+        verifyModifiable(serviceOrder);
         ServiceItem serviceItem = serviceItemRepository.findById(dto.serviceItemId())
                 .orElseThrow(()-> new ResourceNotFoundException("Service item not found"));
         if(serviceOrderServiceItemRepository.existsByServiceOrderAndServiceItem(serviceOrder,serviceItem)){
@@ -249,10 +253,12 @@ public class ServiceOrderService {
     }
 
     @PreAuthorize("hasRole('MECANICO')")
+    @Transactional
     public void removeServiceItem(Long id, ServiceOrderServiceItemRemoveDTO dto){
-        ServiceOrder serviceOrder = repository.findById(id)
+        ServiceOrder serviceOrder = repository.findByIdForUpdate(id)
                 .orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
         verifyAccessServiceOrder(serviceOrder.getProfessional().getId());
+        verifyModifiable(serviceOrder);
         ServiceItem serviceItem = serviceItemRepository.findById(dto.serviceItemId())
                 .orElseThrow(()-> new ResourceNotFoundException("Service item not found"));
         ServiceOrderServiceItem serviceOrderServiceItem = serviceOrderServiceItemRepository
@@ -288,20 +294,31 @@ public class ServiceOrderService {
         }
     }
 
+    private static void verifyModifiable(ServiceOrder serviceOrder) {
+        if (serviceOrder.getStatus() == ServiceOrderStatus.COMPLETED
+                || serviceOrder.getStatus() == ServiceOrderStatus.CANCELLED) {
+            throw new StatusReturnNotAllowed("It is not permitted to modify a completed or cancelled order.");
+        }
+    }
+
     private static void verifyAccessServiceOrder(Long professionalIdServiceOrder){
-        Authentication authentication =
-                SecurityContextHolder.getContext()
-                        .getAuthentication();
-
-        assert authentication != null;
-        CustomUserDetails userDetails =
-                (CustomUserDetails) authentication.getPrincipal();
-
-        assert userDetails != null;
-        Long professionalId = userDetails.getProfessionalId();
-
+        Long professionalId = currentProfessionalId();
         if(!professionalId.equals(professionalIdServiceOrder)){
             throw new AccessDeniedException("Access denied");
         }
+    }
+
+    private static Long currentProfessionalId() {
+        Authentication authentication =
+                SecurityContextHolder.getContext()
+                        .getAuthentication();
+        if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
+            throw new AccessDeniedException("Access denied");
+        }
+        Object claim = jwtAuthentication.getToken().getClaim("professional_id");
+        if (claim instanceof Number number && number.longValue() > 0) {
+            return number.longValue();
+        }
+        throw new AccessDeniedException("Access denied");
     }
 }

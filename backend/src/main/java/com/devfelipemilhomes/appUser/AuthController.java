@@ -1,7 +1,7 @@
 package com.devfelipemilhomes.appUser;
 
 import com.devfelipemilhomes.appUser.dto.CurrentUserResponse;
-import com.devfelipemilhomes.security.user.CustomOidcUser;
+import com.devfelipemilhomes.security.config.MechanicFlowPrincipal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,7 +14,7 @@ public class AuthController {
     @GetMapping("/me")
     public CurrentUserResponse currentUser(
             @AuthenticationPrincipal
-            CustomOidcUser principal) {
+            MechanicFlowPrincipal principal) {
 
         return new CurrentUserResponse(
                 principal.getAppUserId(),
