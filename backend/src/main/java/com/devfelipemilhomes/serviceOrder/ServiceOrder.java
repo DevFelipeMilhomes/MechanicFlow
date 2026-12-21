@@ -58,6 +58,28 @@ public class ServiceOrder {
     @Column(name = "cancellation_reason")
     private String cancellationReason;
 
+    @Column(name = "client_name_at_creation", updatable = false)
+    private String clientNameAtCreation;
+    @Column(name = "vehicle_plate_at_creation", updatable = false)
+    private String vehiclePlateAtCreation;
+    @Column(name = "vehicle_model_at_creation", updatable = false)
+    private String vehicleModelAtCreation;
+    @Column(name = "proprietor_at_creation", updatable = false)
+    private String proprietorAtCreation;
+    @Column(name = "professional_name_at_creation", updatable = false)
+    private String professionalNameAtCreation;
+
+    public String getClientNameAtCreation() { return clientNameAtCreation; }
+    public void setClientNameAtCreation(String value) { clientNameAtCreation = value; }
+    public String getVehiclePlateAtCreation() { return vehiclePlateAtCreation; }
+    public void setVehiclePlateAtCreation(String value) { vehiclePlateAtCreation = value; }
+    public String getVehicleModelAtCreation() { return vehicleModelAtCreation; }
+    public void setVehicleModelAtCreation(String value) { vehicleModelAtCreation = value; }
+    public String getProprietorAtCreation() { return proprietorAtCreation; }
+    public void setProprietorAtCreation(String value) { proprietorAtCreation = value; }
+    public String getProfessionalNameAtCreation() { return professionalNameAtCreation; }
+    public void setProfessionalNameAtCreation(String value) { professionalNameAtCreation = value; }
+
     public Long getId() {
         return id;
     }

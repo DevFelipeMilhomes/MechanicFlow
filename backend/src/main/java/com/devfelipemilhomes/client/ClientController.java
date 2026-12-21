@@ -111,7 +111,7 @@ public class ClientController {
     }
 
     @Operation(
-            summary = "Deletar cliente por ID.",
+            summary = "Exclusão direta de cliente desativada; utilize pedido de privacidade aprovado.",
             description = """
         Exige autenticação OAuth2,
         escopo mechanicflow.api
@@ -120,8 +120,8 @@ public class ClientController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "204",
-                    description = "Cliente deletado"
+                    responseCode = "409",
+                    description = "Use pedido de privacidade aprovado"
             ),
             @ApiResponse(
                     responseCode = "404",
@@ -137,9 +137,10 @@ public class ClientController {
             )
     })
     @DeleteMapping("{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('GERENTE')")
     public ResponseEntity<Void> delete(@PathVariable("id") Long id){
-        service.delete(id);
-        return ResponseEntity.noContent().build();
+        throw new com.devfelipemilhomes.privacy.PrivacyConflictException(
+                "Use an approved privacy request to erase client data");
     }
 
     @Operation(

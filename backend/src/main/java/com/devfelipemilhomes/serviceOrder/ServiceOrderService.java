@@ -20,6 +20,8 @@ import com.devfelipemilhomes.serviceOrder.serviceOrderPart.dto.ServiceOrderPartR
 import com.devfelipemilhomes.serviceOrder.serviceOrderPart.dto.ServiceOrderPartReserveMoreDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.ServiceOrderServiceItem;
 import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.ServiceOrderServiceItemRepository;
+import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.AuthorizationStatus;
+import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.dto.ServiceItemDecisionDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.dto.ServiceOrderServiceItemAddDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.dto.ServiceOrderServiceItemRemoveDTO;
 import com.devfelipemilhomes.stock.StockService;
@@ -34,6 +36,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.time.OffsetDateTime;
 import java.util.Set;
@@ -93,6 +98,18 @@ public class ServiceOrderService {
         return mapper.toResponse(repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found")));
     }
 
+    @PreAuthorize("hasAnyRole('GERENTE', 'MECANICO', 'RECEPCIONISTA')")
+    @Transactional(readOnly = true)
+    public Page<ServiceOrderResponseDTO> search(ServiceOrderStatus status, Long vehicleId,
+                                                Long professionalId, int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100");
+        }
+        return repository.search(status, vehicleId, professionalId,
+                        PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")))
+                .map(mapper::toResponse);
+    }
+
     @PreAuthorize("hasRole('MECANICO')")
     @Transactional
     public void update(Long id, ServiceOrderUpdateDTO dto){
@@ -103,7 +120,22 @@ public class ServiceOrderService {
 
         validateModifyStatus(dto.status(), status);
 
-        if (dto.status() == ServiceOrderStatus.OPEN || dto.status() == ServiceOrderStatus.IN_PROGRESS) {
+        if (dto.status() == ServiceOrderStatus.IN_PROGRESS
+                && !serviceOrder.getServiceOrderServiceItems().isEmpty()
+                && serviceOrder.getServiceOrderServiceItems().stream()
+                        .noneMatch(item -> item.getAuthorizationStatus() == AuthorizationStatus.AUTHORIZED)) {
+            throw new StatusReturnNotAllowed("At least one service must be authorized before execution.");
+        }
+
+        if (dto.status() == ServiceOrderStatus.COMPLETED
+                && serviceOrder.getServiceOrderServiceItems().stream().anyMatch(item ->
+                        item.getAuthorizationStatus() == AuthorizationStatus.PROPOSED
+                        || (item.getAuthorizationStatus() == AuthorizationStatus.AUTHORIZED
+                            && item.getExecutedAt() == null))) {
+            throw new StatusReturnNotAllowed("All proposed services must be decided and authorized services executed.");
+        }
+
+        if (dto.status() == ServiceOrderStatus.IN_PROGRESS) {
             serviceOrder.setStatus(dto.status());
             repository.save(serviceOrder);
             return;
@@ -112,7 +144,7 @@ public class ServiceOrderService {
         if((dto.status()==ServiceOrderStatus.CANCELLED)&&(status!=ServiceOrderStatus.CANCELLED)){
             serviceOrder.setCancelledAt(OffsetDateTime.now());
             serviceOrder.setCancellationReason(dto.cancellationReason());
-            verifyReleaseToStock(serviceOrder.getServiceOrderParts());
+            releaseUnusedReservations(serviceOrder);
             serviceOrder.setStatus(dto.status());
             repository.save(serviceOrder);
         }
@@ -123,12 +155,6 @@ public class ServiceOrderService {
             serviceOrder.setStatus(dto.status());
             repository.save(serviceOrder);
         }
-    }
-
-    @PreAuthorize("hasRole('GERENTE')")
-    public void delete(Long id){
-        ServiceOrder serviceOrder = repository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Service order not found"));
-        repository.delete(serviceOrder);
     }
 
     @PreAuthorize("hasRole('MECANICO')")
@@ -265,21 +291,78 @@ public class ServiceOrderService {
                 .findByServiceOrderAndServiceItem(serviceOrder, serviceItem)
                 .orElseThrow(()->new ReservationNotYetReturned("Service item does not belong to this service order"));
 
+        if (serviceOrderServiceItem.getAuthorizationStatus() != AuthorizationStatus.PROPOSED) {
+            throw new StatusReturnNotAllowed("A decided service cannot be removed.");
+        }
+
         serviceOrderServiceItemRepository.delete(serviceOrderServiceItem);
     }
 
+    @PreAuthorize("hasRole('MECANICO')")
+    @Transactional
+    public void decideServiceItem(Long orderId, Long serviceItemId, ServiceItemDecisionDTO dto) {
+        ServiceOrder order = repository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Service order not found"));
+        verifyAccessServiceOrder(order.getProfessional().getId());
+        verifyModifiable(order);
+        ServiceOrderServiceItem item = serviceOrderServiceItemRepository
+                .findByServiceOrderAndServiceItem(order, serviceItemRepository.findById(serviceItemId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Service item not found")))
+                .orElseThrow(() -> new ResourceNotFoundException("Service item does not belong to this order"));
+        if (item.getAuthorizationStatus() != AuthorizationStatus.PROPOSED) {
+            throw new StatusReturnNotAllowed("Service decision is already recorded.");
+        }
+        item.setAuthorizationStatus(dto.decision());
+        item.setClientDecisionReference(dto.clientDecisionReference());
+        item.setDecisionRecordedBy(currentProfessionalId());
+        item.setDecidedAt(OffsetDateTime.now());
+        serviceOrderServiceItemRepository.save(item);
+    }
+
+    @PreAuthorize("hasRole('MECANICO')")
+    @Transactional
+    public void markServiceExecuted(Long orderId, Long serviceItemId) {
+        ServiceOrder order = repository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Service order not found"));
+        verifyAccessServiceOrder(order.getProfessional().getId());
+        if (order.getStatus() != ServiceOrderStatus.IN_PROGRESS) {
+            throw new StatusReturnNotAllowed("Order must be in progress.");
+        }
+        ServiceOrderServiceItem item = serviceOrderServiceItemRepository
+                .findByServiceOrderAndServiceItem(order, serviceItemRepository.findById(serviceItemId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Service item not found")))
+                .orElseThrow(() -> new ResourceNotFoundException("Service item does not belong to this order"));
+        if (item.getAuthorizationStatus() != AuthorizationStatus.AUTHORIZED || item.getExecutedAt() != null) {
+            throw new StatusReturnNotAllowed("Service is not authorized or has already been executed.");
+        }
+        item.setExecutedAt(OffsetDateTime.now());
+        serviceOrderServiceItemRepository.save(item);
+    }
+
     public static void validateModifyStatus(ServiceOrderStatus requestStatus, ServiceOrderStatus currentStatus){
-        if((requestStatus==ServiceOrderStatus.IN_PROGRESS||requestStatus==ServiceOrderStatus.OPEN)
-                &&(currentStatus==ServiceOrderStatus.CANCELLED||currentStatus==ServiceOrderStatus.COMPLETED)){
-            throw new StatusReturnNotAllowed("It is not permitted to modify a completed or cancelled order.");
-        }
+        boolean allowed = switch (currentStatus) {
+            case OPEN -> requestStatus == ServiceOrderStatus.IN_PROGRESS
+                    || requestStatus == ServiceOrderStatus.CANCELLED;
+            case IN_PROGRESS -> requestStatus == ServiceOrderStatus.COMPLETED
+                    || requestStatus == ServiceOrderStatus.CANCELLED;
+            case COMPLETED, CANCELLED -> false;
+        };
+        if (!allowed) throw new StatusReturnNotAllowed("Invalid service order status transition.");
+    }
 
-        if((requestStatus==ServiceOrderStatus.CANCELLED)&&(currentStatus==ServiceOrderStatus.COMPLETED)){
-            throw new StatusReturnNotAllowed("It is not permitted to modify a completed or cancelled order.");
-        }
-
-        if((requestStatus==ServiceOrderStatus.COMPLETED)&&(currentStatus==ServiceOrderStatus.CANCELLED)){
-            throw new StatusReturnNotAllowed("It is not permitted to modify a completed or cancelled order.");
+    private void releaseUnusedReservations(ServiceOrder order) {
+        for (ServiceOrderPart association : order.getServiceOrderParts()) {
+            int unused = association.getQuantityReserved() - association.getQuantityUsed();
+            if (unused > 0) {
+                if (association.getQuantityUsed() == 0) {
+                    stockService.release(unused, association.getPart().getId(), null);
+                    serviceOrderPartRepository.delete(association);
+                } else {
+                    stockService.release(unused, association.getPart().getId(), association);
+                    association.setQuantityReserved(association.getQuantityUsed());
+                    serviceOrderPartRepository.save(association);
+                }
+            }
         }
     }
 

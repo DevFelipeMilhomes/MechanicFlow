@@ -1,7 +1,7 @@
 # MechanicFlow — Requisitos Funcionais
 
 **Data:** 01/09/2026  
-**Versão:** v1.0
+**Versão:** v1.1
 
 ---
 
@@ -386,15 +386,15 @@ O sistema deve permitir visualizar os dados registrados na ordem.
 
 ## RF-009 — Controlar imutabilidade da ordem de serviço
 
-O sistema deve impedir a alteração dos dados da ordem de serviço após sua criação.
+O sistema deve preservar os dados iniciais da ordem e registrar fatos posteriores sem sobrescrevê-los.
 
 ### RF-009.1 — Impedir alteração de dados fundamentais
 
 O sistema não deve permitir alterar os dados registrados na criação da ordem.
 
-### RF-009.2 — Permitir alteração de estado
+### RF-009.2 — Registrar evolução da ordem
 
-O sistema deve permitir somente as alterações de estado previstas no ciclo de vida da ordem.
+O sistema deve permitir transições de estado previstas e registrar propostas, decisões e execução por item sem sobrescrever dados iniciais ou decisões anteriores.
 
 ### RF-009.3 — Impedir alteração retroativa
 
@@ -402,7 +402,7 @@ O sistema não deve modificar os dados de uma ordem já existente em razão de a
 
 ### RF-009.4 — Criar nova ordem para novas necessidades
 
-Quando houver novo problema, serviço ou situação que não esteja contemplada na ordem existente, o sistema deve permitir a criação de uma nova ordem em vez de alterar a ordem original.
+Quando houver novo problema ou serviço em ordem ativa, o sistema deve permitir nova proposta na mesma ordem e exigir autorização específica antes da execução.
 
 ---
 
@@ -480,9 +480,9 @@ O sistema deve permitir que o cliente autorize somente parte dos serviços propo
 
 O sistema deve registrar quais serviços não foram autorizados.
 
-### RF-011.6 — Criar nova ordem para autorização parcial
+### RF-011.6 — Manter decisão parcial na ordem
 
-Quando houver autorização parcial, o sistema deve permitir criar uma nova ordem contendo somente os serviços autorizados.
+Quando houver autorização parcial, a mesma ordem deve preservar as decisões por item e impedir a execução dos recusados.
 
 ### RF-011.7 — Impedir execução sem autorização
 
@@ -548,13 +548,13 @@ O sistema deve permitir registrar que o cliente foi informado sobre o novo probl
 
 O sistema deve permitir registrar a autorização ou recusa do cliente.
 
-### RF-013.4 — Criar nova ordem
+### RF-013.4 — Adicionar serviço autorizado
 
-Quando o cliente autorizar o novo serviço, o sistema deve permitir criar uma nova ordem de serviço.
+O sistema deve permitir adicionar a proposta à ordem ativa e registrar a decisão do cliente por item.
 
-### RF-013.5 — Impedir alteração da ordem original
+### RF-013.5 — Preservar dados iniciais
 
-O sistema não deve alterar a ordem de serviço original para incorporar o novo problema.
+O sistema não deve sobrescrever o problema original; informações novas devem ser registradas com data e responsável.
 
 ---
 
@@ -749,17 +749,17 @@ O sistema deve permitir determinar a data da última ordem de serviço relaciona
 
 O sistema deve permitir determinar a data da última ordem de serviço relacionada ao veículo.
 
-### RF-020.3 — Validar período de cinco anos
+### RF-020.3 — Registrar fundamento da decisão
 
-O sistema deve verificar se o período mínimo de cinco anos foi atingido.
+O sistema deve registrar responsável, data, fundamento e resultado de cada análise manual; não deve aplicar automaticamente um prazo genérico de cinco anos.
 
 ### RF-020.4 — Impedir exclusão durante retenção
 
-O sistema não deve permitir a exclusão enquanto existirem ordens relacionadas dentro do período de retenção.
+O sistema deve bloquear descarte incompatível com vínculo histórico, obrigação ou litígio registrado, até que haja tratamento adequado desses dados.
 
 ### RF-020.5 — Permitir exclusão após retenção
 
-O sistema deve permitir a exclusão quando as condições de retenção forem satisfeitas.
+O sistema deve permitir execução administrativa fundamentada de descarte compatível com a integridade dos registros. A rotina automática permanece desativada até existir política aprovada.
 
 ---
 

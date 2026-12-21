@@ -26,6 +26,33 @@ public class ServiceOrderServiceItem {
     @Column(name = "unit_price")
     private BigDecimal unitPrice;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "authorization_status", nullable = false)
+    private AuthorizationStatus authorizationStatus = AuthorizationStatus.PROPOSED;
+
+    @Column(name = "decided_at")
+    private java.time.OffsetDateTime decidedAt;
+
+    @Column(name = "decision_recorded_by")
+    private Long decisionRecordedBy;
+
+    @Column(name = "client_decision_reference")
+    private String clientDecisionReference;
+
+    @Column(name = "executed_at")
+    private java.time.OffsetDateTime executedAt;
+
+    public AuthorizationStatus getAuthorizationStatus() { return authorizationStatus; }
+    public void setAuthorizationStatus(AuthorizationStatus value) { authorizationStatus = value; }
+    public java.time.OffsetDateTime getDecidedAt() { return decidedAt; }
+    public void setDecidedAt(java.time.OffsetDateTime value) { decidedAt = value; }
+    public Long getDecisionRecordedBy() { return decisionRecordedBy; }
+    public void setDecisionRecordedBy(Long value) { decisionRecordedBy = value; }
+    public String getClientDecisionReference() { return clientDecisionReference; }
+    public void setClientDecisionReference(String value) { clientDecisionReference = value; }
+    public java.time.OffsetDateTime getExecutedAt() { return executedAt; }
+    public void setExecutedAt(java.time.OffsetDateTime value) { executedAt = value; }
+
     public ServiceOrderServiceItemId getId() {
         return id;
     }

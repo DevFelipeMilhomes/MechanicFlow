@@ -34,15 +34,15 @@ class StockApiIT extends PostgresITSupport {
         assertThat(db.queryForList("SELECT movement_type FROM stock_moviment ORDER BY id", String.class))
                 .containsExactly("RESERVATION", "ENTRY");
         mvc.perform(put(location).header("Authorization", bearer("GERENTE", "mechanicflow.api"))
-                .contentType("application/json").content(body(partId, 12, 4)))
+                .contentType("application/json").content(body(partId, 12, 3)))
                 .andExpect(status().isNoContent());
         mvc.perform(get(location).header("Authorization", bearer("MECANICO", "mechanicflow.api")))
                 .andExpect(jsonPath("$.quantityOnHand").value(12))
-                .andExpect(jsonPath("$.quantityReserved").value(4));
+                .andExpect(jsonPath("$.quantityReserved").value(3));
         assertThat(db.queryForList("SELECT movement_type FROM stock_moviment ORDER BY id", String.class))
-                .containsExactly("RESERVATION", "ENTRY", "RESERVATION", "ADJUSTMENT");
+                .containsExactly("RESERVATION", "ENTRY", "ADJUSTMENT");
         mvc.perform(get("/api/stocks/stock-moviment").header("Authorization", bearer("MECANICO", "mechanicflow.api")))
-                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[*].movementType", hasItem("RESERVATION")));
         mvc.perform(get("/api/stocks").header("Authorization", bearer("RECEPCIONISTA", "mechanicflow.api")))
                 .andExpect(jsonPath("$.length()").value(1));

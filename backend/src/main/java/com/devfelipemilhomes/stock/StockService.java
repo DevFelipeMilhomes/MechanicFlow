@@ -40,6 +40,7 @@ public class StockService {
     }
 
     @PreAuthorize("hasRole('GERENTE')")
+    @Transactional
     public StockResponseDTO create(StockRequestDTO dto){
         Part part = partRepository.findById(dto.partId()).orElseThrow(()-> new ResourceNotFoundException("Part not found"));
         Stock stock = mapper.toEntity(dto);
@@ -65,19 +66,23 @@ public class StockService {
     }
 
     @PreAuthorize("hasRole('GERENTE')")
+    @Transactional
     public void update(Long id, StockRequestDTO dto){
-        Stock stock = repository.findById(id).orElseThrow(()->new ResourceNotFoundException("Stock not found"));
+        Stock stock = repository.findByIdForUpdate(id).orElseThrow(()->new ResourceNotFoundException("Stock not found"));
         Part part = partRepository.findById(dto.partId()).orElseThrow(()->new ResourceNotFoundException("part not found"));
+        if (!stock.getPart().getId().equals(part.getId())) {
+            throw new IllegalArgumentException("Stock cannot be reassigned to another part");
+        }
+        if (!stock.getQuantityReserved().equals(dto.quantityReserved())) {
+            throw new IllegalArgumentException("Reservations must be changed through service orders");
+        }
+        int adjustment = dto.quantityOnHand() - stock.getQuantityOnHand();
         mapper.toUpdate(dto, stock);
-        stock.setPart(part);
         stock.setUpdatedAt(OffsetDateTime.now());
         validator.validate(stock);
-        StockMoviment stockMoviment1 = stockMovimentMapper.toAdjustment(stock,dto.quantityOnHand());
-        if(dto.quantityReserved()>0){
-            StockMoviment stockMoviment2 = stockMovimentMapper.toReservation(stock,dto.quantityReserved(), null);
-            stockMovimentRepository.save(stockMoviment2);
+        if (adjustment != 0) {
+            stockMovimentRepository.save(stockMovimentMapper.toAdjustment(stock, adjustment));
         }
-        stockMovimentRepository.save(stockMoviment1);
         repository.save(stock);
     }
 

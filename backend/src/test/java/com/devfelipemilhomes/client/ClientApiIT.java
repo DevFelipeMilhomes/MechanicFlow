@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ClientApiIT extends CrudApiContract {
+    @Override protected boolean requiresPrivacyRequestForDeletion() { return true; }
     protected String path() { return "/api/clients"; }
     protected String displayField() { return "name"; }
     protected String originalValue() { return "Oficina Alfa"; }

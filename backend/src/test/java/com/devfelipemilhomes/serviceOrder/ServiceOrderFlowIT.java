@@ -52,6 +52,19 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
     }
 
     @Test
+    void searchOrdersFiltersAndBoundsPagination() throws Exception {
+        long first = order(responsible);
+        order(otherProfessional);
+        mvc.perform(get("/api/service-orders").header("Authorization", mechanic())
+                        .param("professionalId", Long.toString(responsible)).param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value((int) first));
+        mvc.perform(get("/api/service-orders").header("Authorization", mechanic()).param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void activeStatusesPersistAndCancellationRequiresReason() throws Exception {
         long id = order(responsible);
         String path = "/api/service-orders/" + id;
@@ -62,7 +75,7 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
                 .isEqualTo("IN_PROGRESS");
         mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
                         .content("{\"status\":\"OPEN\"}"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isConflict());
         mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
                         .content("{\"status\":\"CANCELLED\"}"))
                 .andExpect(status().isBadRequest());
@@ -70,7 +83,7 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
                         .content("{\"status\":\"COMPLETED\",\"cancellationReason\":\"indevido\"}"))
                 .andExpect(status().isBadRequest());
         assertThat(db.queryForObject("SELECT status FROM service_order WHERE id=?", String.class, id))
-                .isEqualTo("OPEN");
+                .isEqualTo("IN_PROGRESS");
         mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
                         .content("{\"status\":\"CANCELLED\",\"cancellationReason\":\"Cliente desistiu\"}"))
                 .andExpect(status().isNoContent());
@@ -89,6 +102,9 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
         long associationId = addPart(id, 2);
         String path = "/api/service-orders/" + id;
         mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
+                        .content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
                         .content("{\"status\":\"COMPLETED\"}"))
                 .andExpect(status().isConflict());
         assertThat(db.queryForObject("SELECT completed_at IS NULL FROM service_order WHERE id=?", Boolean.class, id))
@@ -105,19 +121,11 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
     }
 
     @Test
-    void cancellationWaitsForFullReleaseAndPreservesReason() throws Exception {
+    void cancellationReleasesUnusedReservationsAndPreservesReason() throws Exception {
         long id = order(responsible);
         long associationId = addPart(id, 2);
         String path = "/api/service-orders/" + id;
         String cancellation = "{\"status\":\"CANCELLED\",\"cancellationReason\":\"Cliente desistiu\"}";
-        mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
-                        .content(cancellation)).andExpect(status().isConflict());
-        assertThat(db.queryForObject("SELECT status FROM service_order WHERE id=?", String.class, id))
-                .isEqualTo("OPEN");
-        mvc.perform(patch(path + "/parts/release").header("Authorization", mechanic())
-                        .contentType("application/json")
-                        .content(associationBody(associationId, "quantityRelease", 2)))
-                .andExpect(status().isAccepted());
         mvc.perform(put(path).header("Authorization", mechanic()).contentType("application/json")
                         .content(cancellation)).andExpect(status().isNoContent());
         assertThat(db.queryForMap("SELECT status,cancellation_reason FROM service_order WHERE id=?", id))
@@ -125,6 +133,10 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
                 .containsEntry("cancellation_reason", "Cliente desistiu");
         assertThat(db.queryForObject("SELECT quantity_reserved FROM stock WHERE id=?", Integer.class, stock))
                 .isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM service_order_part WHERE id=?", Integer.class, associationId))
+                .isZero();
+        assertThat(db.queryForList("SELECT movement_type FROM stock_moviment ORDER BY id", String.class))
+                .containsExactly("RESERVATION", "RELEASE");
     }
 
     @Test
@@ -164,6 +176,27 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
         mvc.perform(get("/api/service-orders/{id}", id).header("Authorization", mechanic()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.serviceOrderParts[0].unitPrice").value(12.50));
+    }
+
+    @Test
+    void orderKeepsIdentitySnapshotAfterCatalogAndCustomerChanges() throws Exception {
+        String body = "{\"vehicleId\":" + vehicle + ",\"clientId\":" + client
+                + ",\"reportedProblem\":\"Ruido no motor\",\"odometer\":12000}";
+        String location = mvc.perform(post("/api/service-orders").header("Authorization", mechanic())
+                        .contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getHeader("Location");
+        long id = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+        String originalClient = db.queryForObject("SELECT name FROM client WHERE id=?", String.class, client);
+        String originalPlate = db.queryForObject("SELECT plate FROM vehicle WHERE id=?", String.class, vehicle);
+        String originalOwner = db.queryForObject("SELECT proprietor FROM vehicle WHERE id=?", String.class, vehicle);
+        db.update("UPDATE client SET name='Outro nome' WHERE id=?", client);
+        db.update("UPDATE vehicle SET plate='ZZZ9999', proprietor='Novo proprietário' WHERE id=?", vehicle);
+        mvc.perform(get("/api/service-orders/{id}", id).header("Authorization", mechanic()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clientSummaryDTO.name").value(originalClient))
+                .andExpect(jsonPath("$.vehicleSummaryDTO.plate").value(originalPlate))
+                .andExpect(jsonPath("$.proprietorAtCreation").value(originalOwner))
+                .andExpect(jsonPath("$.legacySnapshotUnavailable").value(false));
     }
 
     @Test
@@ -326,6 +359,37 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
     }
 
     @Test
+    void additionalServiceRequiresItsOwnAuthorizationBeforeExecution() throws Exception {
+        long id = order(responsible);
+        String base = "/api/service-orders/" + id;
+        String item = "{\"serviceItemId\":" + serviceItem + "}";
+        mvc.perform(post(base + "/service-items").header("Authorization", mechanic())
+                .contentType("application/json").content(item)).andExpect(status().isAccepted());
+        mvc.perform(put(base).header("Authorization", mechanic()).contentType("application/json")
+                .content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post(base + "/service-items/{itemId}/execution", serviceItem)
+                .header("Authorization", mechanic())).andExpect(status().isConflict());
+        mvc.perform(post(base + "/service-items/{itemId}/decision", serviceItem)
+                .header("Authorization", mechanic()).contentType("application/json")
+                .content("{\"decision\":\"AUTHORIZED\",\"clientDecisionReference\":\"Autorização presencial registrada\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(put(base).header("Authorization", mechanic()).contentType("application/json")
+                .content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(put(base).header("Authorization", mechanic()).contentType("application/json")
+                .content("{\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post(base + "/service-items/{itemId}/execution", serviceItem)
+                .header("Authorization", mechanic())).andExpect(status().isNoContent());
+        mvc.perform(put(base).header("Authorization", mechanic()).contentType("application/json")
+                .content("{\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(db.queryForObject("SELECT executed_at IS NOT NULL FROM service_order_service_item WHERE service_order_id=?", Boolean.class, id))
+                .isTrue();
+    }
+
+    @Test
     void terminalOrdersRejectAllComponentMutations() throws Exception {
         for (String status : new String[]{"COMPLETED", "CANCELLED"}) {
             long id = order(responsible);
@@ -361,13 +425,13 @@ class ServiceOrderFlowIT extends ServiceOrderITSupport {
     }
 
     @Test
-    void deleteEmptyOrderRequiresManagerRole() throws Exception {
+    void ordersCannotBeDeletedThroughApi() throws Exception {
         long id = order(responsible);
         mvc.perform(delete("/api/service-orders/{id}", id).header("Authorization", mechanic()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isMethodNotAllowed());
         mvc.perform(delete("/api/service-orders/{id}", id)
                         .header("Authorization", bearerFor("GERENTE", null, "mechanicflow.api")))
-                .andExpect(status().isNoContent());
-        assertThat(db.queryForObject("SELECT count(*) FROM service_order WHERE id=?", Integer.class, id)).isZero();
+                .andExpect(status().isMethodNotAllowed());
+        assertThat(db.queryForObject("SELECT count(*) FROM service_order WHERE id=?", Integer.class, id)).isOne();
     }
 }

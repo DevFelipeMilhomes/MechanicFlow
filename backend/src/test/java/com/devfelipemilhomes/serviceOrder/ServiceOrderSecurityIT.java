@@ -67,6 +67,9 @@ class ServiceOrderSecurityIT extends PostgresITSupport {
                 .isEqualTo("OPEN");
 
         mvc.perform(put(location).header("Authorization", mechanicToken(responsible))
+                        .contentType("application/json").content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(put(location).header("Authorization", mechanicToken(responsible))
                         .contentType("application/json").content(completed))
                 .andExpect(status().isNoContent());
         assertThat(db.queryForObject("SELECT status FROM service_order WHERE id=?", String.class, orderId))

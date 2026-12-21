@@ -31,6 +31,8 @@ O diagrama C2 apresenta os principais containers que compõem o MechanicFlow.
 
 O diagrama C3 detalha os principais componentes internos do container Spring Boot.
 
+Os diagramas C1–C3 e os diagramas de banco em `docs/diagrams` representam a versão inicial. Ainda não mostram login Google, o Authorization Server, propostas/decisões por serviço, snapshots históricos e pedidos de privacidade. Para o contrato atual, consulte os ADRs abaixo e `docs/api/service-orders-and-privacy.md`; os PNGs deverão ser regenerados quando o modelo restante estiver estabilizado.
+
 ---
 
 # 3. Architecture Decision Records
@@ -98,3 +100,23 @@ Foi considerado, porém o domínio do MechanicFlow possui relacionamentos estrut
 **PostgreSQL**
 
 Foi escolhido por oferecer suporte robusto a relacionamentos, integridade referencial, transações e recursos avançados de bancos relacionais.
+
+## ADR-003 — Evolução de serviços na ordem
+
+### Status
+
+Accepted
+
+### Decisão
+
+A ordem preserva os dados iniciais. Serviços novos podem ser propostos enquanto ela estiver aberta ou em execução. Cada serviço possui decisão própria do cliente, registrada com referência e profissional que a lançou. A execução exige autorização, e a conclusão exige decisão de todas as propostas e execução dos serviços autorizados. O backend aplica as transições e bloqueios; a interface não é a fonte de autorização.
+
+## ADR-004 — Pedidos de privacidade
+
+### Status
+
+Accepted para estudo; política de prazos ainda pendente.
+
+### Decisão
+
+O backend registra pedidos e decisões manuais fundamentadas. Não há agendamento de descarte automático nem prazo universal de cinco anos. O estado `APPROVED` registra uma decisão administrativa e não significa que os dados já foram eliminados. O gerente executa a exclusão separadamente; a API só a permite para cliente ou veículo sem OS relacionada. O estado passa a `COMPLETED` após a exclusão. Pedidos de profissionais e casos com histórico exigem tratamento específico posterior.
