@@ -21,6 +21,8 @@ O sistema representa o funcionamento de uma oficina mecânica na qual diferentes
 
 A primeira versão terá como foco o **controle operacional da oficina**, não contemplando inicialmente funcionalidades financeiras ou integrações externas.
 
+Como projeto de estudo, os pedidos de privacidade são registrados e avaliados manualmente. A exclusão de cliente ou veículo sem ordem relacionada exige decisão administrativa aprovada e comando de execução separado. Não há descarte automático; casos com histórico exigem tratamento específico antes de qualquer exclusão.
+
 ---
 
 ## 2. Contexto do domínio
@@ -34,6 +36,8 @@ Os principais envolvidos no domínio são:
 ### Cliente
 
 Pessoa responsável pelo veículo que solicita atendimento à oficina.
+
+O solicitante do atendimento pode ser diferente do proprietário registrado do veículo. A ordem registra o cliente atendido e preserva a identificação do proprietário conhecida na criação.
 
 Um cliente pode possuir um ou mais veículos.
 
@@ -60,6 +64,8 @@ Os detalhes das permissões de cada função serão definidos conforme as regras
 Registro que representa um atendimento ou conjunto de atividades relacionadas a um veículo dentro da oficina.
 
 A ordem de serviço permite registrar o motivo do atendimento, diagnóstico, serviços a serem realizados, peças necessárias, responsáveis e a situação atual do atendimento.
+
+Serviços são inicialmente propostos. Cada proposta recebe decisão individual do cliente: autorizada ou recusada. Uma proposta autorizada pode ser marcada como executada. Propostas adicionais podem entrar na mesma ordem enquanto ela estiver ativa, sem alterar o problema e as identificações registrados na abertura.
 
 ### Serviço
 
@@ -120,14 +126,14 @@ O fluxo abaixo representa um cenário de atendimento em que o problema apresenta
 11. Quando necessário, são identificadas as peças que deverão ser substituídas.
 12. Os serviços e peças necessários são registrados no atendimento.
 13. O cliente é informado sobre o que deverá ser realizado.
-14. A execução dos serviços depende da autorização do cliente.
+14. A decisão do cliente é registrada por serviço proposto. Uma autorização não abrange automaticamente serviços adicionados depois.
 
 ### 4.5 Execução
 
 15. Após a autorização, os serviços são executados pelos profissionais responsáveis.
 16. As peças utilizadas são registradas na ordem de serviço.
 17. A utilização das peças deve refletir a quantidade disponível no estoque.
-18. O progresso da execução pode ser acompanhado por meio do status da ordem de serviço.
+18. O progresso da execução pode ser acompanhado por meio do status da ordem de serviço. Novos serviços podem ser propostos na mesma ordem ativa e exigem decisão própria antes da execução.
 
 ### 4.6 Finalização
 

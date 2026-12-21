@@ -42,6 +42,8 @@ public record ServiceOrderResponseDTO(
         @Schema(name = "cancelado_em", example = "2026-09-21T21:42:24.178972Z")
         OffsetDateTime cancelledAt,
         @Schema(name = "motivo_do_cancelamento", example = "falta de produto")
-        String cancellationReason
+        String cancellationReason,
+        String proprietorAtCreation,
+        boolean legacySnapshotUnavailable
 ) {
 }

@@ -1,6 +1,7 @@
 package com.devfelipemilhomes.exception;
 
 import com.devfelipemilhomes.appUser.exception.UsernameAlreadyExistsException;
+import com.devfelipemilhomes.privacy.PrivacyConflictException;
 import com.devfelipemilhomes.serviceOrder.exception.ReservationNotYetReturned;
 import com.devfelipemilhomes.serviceOrder.exception.StatusReturnNotAllowed;
 import com.devfelipemilhomes.stock.exception.ConsumptionExceedingReserves;
@@ -140,6 +141,16 @@ public class GlobalExceptionHandler {
         ErrorResponseDTO error = ErrorResponseDTO.responseConflict(e.getMessage());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidOperation(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(ErrorResponseDTO.responseBadRequest(e.getMessage()));
+    }
+
+    @ExceptionHandler(PrivacyConflictException.class)
+    public ResponseEntity<ErrorResponseDTO> handlePrivacyConflict(PrivacyConflictException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDTO.responseConflict(e.getMessage()));
     }
 
     @ExceptionHandler(AuthorizationDeniedException.class)

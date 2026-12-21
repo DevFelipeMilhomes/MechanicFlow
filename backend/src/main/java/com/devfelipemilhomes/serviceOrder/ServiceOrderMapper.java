@@ -26,24 +26,29 @@ public class ServiceOrderMapper {
         serviceOrder.setReportedProblem(dto.reportedProblem());
         serviceOrder.setDiagnosis(dto.diagnosis());
         serviceOrder.setOdometer(dto.odometer());
+        serviceOrder.setClientNameAtCreation(client.getName());
+        serviceOrder.setVehiclePlateAtCreation(vehicle.getPlate());
+        serviceOrder.setVehicleModelAtCreation(vehicle.getModel());
+        serviceOrder.setProprietorAtCreation(vehicle.getProprietor());
+        serviceOrder.setProfessionalNameAtCreation(professional.getName());
         return serviceOrder;
     }
 
     public ServiceOrderResponseDTO toResponse(ServiceOrder serviceOrder){
         VehicleSummaryDTO vehicleSummaryDTO = new VehicleSummaryDTO(
                 serviceOrder.getVehicle().getId(),
-                serviceOrder.getVehicle().getPlate(),
-                serviceOrder.getVehicle().getModel()
+                serviceOrder.getVehiclePlateAtCreation() != null ? serviceOrder.getVehiclePlateAtCreation() : serviceOrder.getVehicle().getPlate(),
+                serviceOrder.getVehicleModelAtCreation() != null ? serviceOrder.getVehicleModelAtCreation() : serviceOrder.getVehicle().getModel()
         );
         ClientSummaryDTO clientSummaryDTO = new ClientSummaryDTO(
                 serviceOrder.getClient().getId(),
-                serviceOrder.getClient().getName(),
+                serviceOrder.getClientNameAtCreation() != null ? serviceOrder.getClientNameAtCreation() : serviceOrder.getClient().getName(),
                 serviceOrder.getClient().getCpf(),
                 serviceOrder.getClient().getPhone()
         );
         ProfessionalSummaryDTO professionalSummaryDTO = new ProfessionalSummaryDTO(
                 serviceOrder.getProfessional().getId(),
-                serviceOrder.getProfessional().getName(),
+                serviceOrder.getProfessionalNameAtCreation() != null ? serviceOrder.getProfessionalNameAtCreation() : serviceOrder.getProfessional().getName(),
                 serviceOrder.getProfessional().getCpf(),
                 serviceOrder.getProfessional().getPhone()
         );
@@ -65,7 +70,9 @@ public class ServiceOrderMapper {
                         si -> new ServiceOrderServiceItemSummaryDTO(
                                 si.getServiceItem().getId(),
                                 si.getServiceItem().getName(),
-                                si.getUnitPrice()
+                                si.getUnitPrice(),
+                                si.getAuthorizationStatus(),
+                                si.getExecutedAt()
                         )
                 ).collect(Collectors.toSet());
 
@@ -83,7 +90,9 @@ public class ServiceOrderMapper {
                 serviceOrder.getCreatedAt(),
                 serviceOrder.getCompletedAt(),
                 serviceOrder.getCancelledAt(),
-                serviceOrder.getCancellationReason()
+                serviceOrder.getCancellationReason(),
+                serviceOrder.getProprietorAtCreation(),
+                serviceOrder.getClientNameAtCreation() == null
         );
     }
 }

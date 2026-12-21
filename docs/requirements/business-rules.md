@@ -1,7 +1,7 @@
 # MechanicFlow — Regras de Negócio
 
 **Data:** 01/09/2026  
-**Versão:** v1.0
+**Versão:** v1.1
 
 ---
 
@@ -146,19 +146,17 @@ CANCELADA
 
 Uma ordem de serviço somente pode realizar transições de estado permitidas pelo seu ciclo de vida.
 
-### RN-023 — Imutabilidade da ordem após criação
+### RN-023 — Preservação dos dados iniciais
 
-Após sua criação, os dados da ordem de serviço não podem ser alterados.
-
-Somente o estado da ordem de serviço pode ser alterado durante seu ciclo de vida, respeitando as transições permitidas.
+Cliente, veículo, responsável, problema relatado e demais dados capturados na criação da ordem não podem ser sobrescritos. Estado, diagnóstico, serviços propostos, decisões do cliente e fatos da execução podem evoluir por registros datados e rastreáveis.
 
 ### RN-024 — Registro imutável
 
-Os dados registrados em uma ordem de serviço representam as informações do atendimento no momento de sua criação e devem permanecer preservados.
+Os dados iniciais e cada decisão ou fato posterior representam o atendimento no momento em que foram registrados e devem permanecer preservados, inclusive quando um serviço for recusado ou corrigido.
 
 ### RN-025 — Novas informações após criação
 
-Quando uma nova necessidade, problema, serviço ou situação não estiver contemplada na ordem de serviço existente, deverá ser criada uma nova ordem de serviço em vez de alterar a ordem original.
+Uma necessidade ou serviço adicional pode ser proposto na ordem ativa. A execução do novo serviço depende de autorização específica do cliente. Após conclusão ou cancelamento, a ordem não recebe novos serviços.
 
 ### RN-026 — Ordem concluída
 
@@ -236,19 +234,17 @@ Um serviço que não tenha sido autorizado pelo cliente não pode ser executado.
 
 A recusa do cliente em realizar um ou mais serviços deve ser registrada no atendimento.
 
-### RN-043 — Nova ordem após autorização parcial
+### RN-043 — Autorização parcial na mesma ordem
 
-Quando o cliente autorizar somente parte dos serviços propostos, deverá ser criada uma nova ordem de serviço contendo exclusivamente os serviços autorizados.
+Quando o cliente autorizar somente parte dos serviços propostos, a mesma ordem registra, por item, o que foi autorizado e o que foi recusado. Somente itens autorizados podem ser executados.
 
 ### RN-044 — Execução após autorização
 
 A execução dos serviços somente pode ocorrer após o registro da autorização correspondente.
 
-### RN-045 — Alteração após autorização
+### RN-045 — Serviço adicional após autorização
 
-Após a autorização de uma ordem de serviço, novos serviços não podem ser adicionados à ordem já criada.
-
-Caso sejam identificados serviços adicionais, uma nova ordem de serviço deverá ser criada e submetida à autorização do cliente.
+Novos serviços podem ser propostos numa ordem ativa já autorizada. A autorização anterior não se estende automaticamente aos novos itens; cada novo serviço aguarda decisão registrada antes de sua execução.
 
 ---
 
@@ -274,11 +270,9 @@ Caso um novo problema seja identificado durante a execução de uma ordem de ser
 
 O novo serviço decorrente do problema identificado durante a execução somente poderá ser realizado após autorização do cliente.
 
-### RN-051 — Nova ordem para serviço adicional
+### RN-051 — Serviço adicional na ordem ativa
 
-Quando o cliente autorizar o serviço decorrente de um novo problema, deverá ser criada uma nova ordem de serviço para representar esse novo atendimento.
-
-A ordem original não deve ser alterada para incorporar o novo problema ou serviço.
+O serviço decorrente de novo problema pode ser proposto na mesma ordem enquanto ela estiver ativa. A proposta e a decisão específica do cliente ficam registradas; o serviço recusado não pode ser executado.
 
 ---
 
@@ -394,29 +388,29 @@ A alteração do proprietário atual do veículo não deve alterar o proprietár
 
 # 11. Exclusão e retenção de dados
 
-### RN-075 — Prazo mínimo de retenção
+### RN-075 — Retenção fundamentada
 
-Os dados de clientes e veículos não poderão ser excluídos enquanto houver uma ordem de serviço relacionada a eles dentro do período de retenção definido pela oficina.
+Cada categoria de dado deve possuir finalidade, fundamento e critério de término documentados. Enquanto não houver política aprovada, não haverá descarte automático.
 
-### RN-076 — Prazo de cinco anos
+### RN-076 — Ausência de prazo universal
 
-A exclusão de um cliente ou veículo somente poderá ocorrer quando tiverem transcorrido pelo menos cinco anos desde a última ordem de serviço relacionada ao cliente ou ao veículo.
+Cinco anos após a última ordem não constitui prazo universal de retenção. Cada pedido de exclusão requer análise manual dos dados envolvidos e das hipóteses de conservação aplicáveis.
 
-### RN-077 — Cliente com histórico recente
+### RN-077 — Pedido relativo a cliente
 
-Um cliente que tenha gerado ou participado de uma ordem de serviço nos últimos cinco anos não poderá ser excluído.
+Um pedido relativo a cliente deve ser registrado e avaliado por profissional autorizado. A existência de ordem relacionada exige análise do histórico e dos vínculos, mas não indeferimento automático com base somente em sua data.
 
-### RN-078 — Veículo com histórico recente
+### RN-078 — Pedido relativo a veículo
 
-Um veículo que possua ordem de serviço nos últimos cinco anos não poderá ser excluído.
+Um pedido relativo a veículo deve ser registrado e avaliado manualmente, considerando também os dados do proprietário e de outros titulares registrados nas ordens.
 
-### RN-079 — Exclusão administrativa
+### RN-079 — Decisão e execução administrativa
 
-A exclusão de clientes e veículos deve ser realizada exclusivamente pelo gerente.
+O gerente registra a decisão fundamentada e executa somente o descarte tecnicamente permitido. O titular pode solicitar seus direitos por canal próprio, sem precisar de papel de gerente.
 
 ### RN-080 — Preservação de registros
 
-A exclusão de um cliente ou veículo não deve resultar na alteração ou descaracterização de registros históricos que devam permanecer armazenados.
+A eliminação, anonimização ou conservação parcial deve preservar apenas o histórico ainda necessário e respeitar a integridade referencial. Inativação lógica isolada não equivale à eliminação de dados pessoais.
 
 ---
 

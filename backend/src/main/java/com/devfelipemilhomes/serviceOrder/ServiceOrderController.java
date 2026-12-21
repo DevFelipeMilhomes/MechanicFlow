@@ -3,12 +3,14 @@ package com.devfelipemilhomes.serviceOrder;
 import com.devfelipemilhomes.serviceOrder.dto.ServiceOrderRequestDTO;
 import com.devfelipemilhomes.serviceOrder.dto.ServiceOrderResponseDTO;
 import com.devfelipemilhomes.serviceOrder.dto.ServiceOrderUpdateDTO;
+import com.devfelipemilhomes.serviceOrder.dto.ServiceOrderPageDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderPart.dto.ServiceOrderPartConsumeDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderPart.dto.ServiceOrderPartReleaseDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderPart.dto.ServiceOrderPartReserveDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderPart.dto.ServiceOrderPartReserveMoreDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.dto.ServiceOrderServiceItemAddDTO;
 import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.dto.ServiceOrderServiceItemRemoveDTO;
+import com.devfelipemilhomes.serviceOrder.serviceOrderServiceItem.dto.ServiceItemDecisionDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -17,6 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
@@ -36,6 +39,19 @@ public class ServiceOrderController {
 
     public ServiceOrderController(ServiceOrderService service){
         this.service = service;
+    }
+
+    @Operation(summary = "Listar ordens de serviço com filtros e paginação",
+            description = "Exige escopo mechanicflow.api e papel GERENTE, MECANICO ou RECEPCIONISTA. "
+                    + "O tamanho da página deve ficar entre 1 e 100.")
+    @GetMapping
+    public ServiceOrderPageDTO search(
+            @RequestParam(required = false) ServiceOrderStatus status,
+            @RequestParam(required = false) Long vehicleId,
+            @RequestParam(required = false) Long professionalId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ServiceOrderPageDTO.from(service.search(status, vehicleId, professionalId, page, size));
     }
 
     // ------------- SERVICE ORDERS ENDPOINTS -------------
@@ -151,39 +167,6 @@ public class ServiceOrderController {
         service.update(id, dto);
         return ResponseEntity.noContent().build();
     }
-
-    @Operation(
-            summary = "Deletar ordem de serviço por ID.",
-            description = """
-        Exige autenticação OAuth2,
-        escopo mechanicflow.api
-        e papel GERENTE.
-        """
-    )
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "204",
-                    description = "Ordem de serviço deletada"
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Ordem de serviço não encontrada"
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Usuário não autenticado"
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Acesso não autorizado"
-            )
-    })
-    @DeleteMapping("{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") Long id){
-        service.delete(id);
-        return ResponseEntity.noContent().build();
-    }
-
 
     // ------------- ENDPOINTS FOR PARTS OF SERVCE ORDERS -------------
     @Operation(
@@ -462,6 +445,21 @@ public class ServiceOrderController {
     public ResponseEntity<Void> removeServiceItem(@PathVariable("id") Long id, @RequestBody @Valid ServiceOrderServiceItemRemoveDTO dto){
         service.removeServiceItem(id, dto);
         return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("{id}/service-items/{serviceItemId}/decision")
+    @Operation(summary = "Registrar autorização ou recusa do cliente para um serviço")
+    public ResponseEntity<Void> decideServiceItem(@PathVariable Long id, @PathVariable Long serviceItemId,
+                                                   @RequestBody @Valid ServiceItemDecisionDTO dto) {
+        service.decideServiceItem(id, serviceItemId, dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("{id}/service-items/{serviceItemId}/execution")
+    @Operation(summary = "Registrar execução de um serviço autorizado")
+    public ResponseEntity<Void> markServiceExecuted(@PathVariable Long id, @PathVariable Long serviceItemId) {
+        service.markServiceExecuted(id, serviceItemId);
+        return ResponseEntity.noContent().build();
     }
 
 }

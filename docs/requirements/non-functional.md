@@ -122,7 +122,7 @@ O sistema deve preservar a integridade histórica das ordens de serviço.
 
 ### RNF-006.1 — Proteção contra alteração
 
-Os dados imutáveis de uma ordem de serviço não devem poder ser alterados após sua criação.
+Os dados iniciais e as decisões registradas não devem ser sobrescritos. Novas propostas e fatos de execução devem ser rastreáveis.
 
 ### RNF-006.2 — Proteção contra alteração indireta
 
@@ -372,7 +372,7 @@ O sistema não deve exibir dados pessoais além daqueles necessários para a ope
 
 ### RNF-020.3 — Exclusão
 
-Operações de exclusão de dados devem obedecer às regras de retenção definidas no domínio.
+Pedidos de exclusão devem ser registrados e analisados manualmente com justificativa. Não há descarte automático enquanto a política de retenção por categoria não for aprovada.
 
 ---
 

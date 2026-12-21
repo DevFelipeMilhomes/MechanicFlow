@@ -21,6 +21,7 @@ public abstract class CrudApiContract extends PostgresITSupport {
     protected abstract String originalValue();
     protected abstract String changedValue();
     protected abstract long seed();
+    protected boolean requiresPrivacyRequestForDeletion() { return false; }
 
     protected static Stream<String> readers() {
         return Stream.of("GERENTE", "MECANICO", "RECEPCIONISTA");
@@ -50,8 +51,13 @@ public abstract class CrudApiContract extends PostgresITSupport {
         mvc.perform(as(MANAGER, put(url)).content(changedBody())).andExpect(status().isNoContent());
         mvc.perform(as(MANAGER, get(url))).andExpect(jsonPath("$." + displayField()).value(changedValue()));
 
-        mvc.perform(as(MANAGER, delete(url))).andExpect(status().isNoContent());
-        mvc.perform(as(MANAGER, get(url))).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404));
+        if (requiresPrivacyRequestForDeletion()) {
+            mvc.perform(as(MANAGER, delete(url))).andExpect(status().isConflict());
+            mvc.perform(as(MANAGER, get(url))).andExpect(status().isOk());
+        } else {
+            mvc.perform(as(MANAGER, delete(url))).andExpect(status().isNoContent());
+            mvc.perform(as(MANAGER, get(url))).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404));
+        }
     }
 
     @Test
