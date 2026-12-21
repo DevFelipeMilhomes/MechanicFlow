@@ -55,8 +55,13 @@ services:
       OPENAPI_AUTHORIZATION_URL: ${OPENAPI_AUTHORIZATION_URL}
       OPENAPI_TOKEN_URL: ${OPENAPI_TOKEN_URL}
 
-      JWK_KEYSTORE: ${JWK_KEYSTORE}
+      JWK_KEYSTORE: file:/run/secrets/mechanicflow-signing.p12
       JWK_KEYSTORE_PASSWORD: ${JWK_KEYSTORE_PASSWORD}
+
+    secrets:
+      - source: authorization-keystore
+        target: mechanicflow-signing.p12
+
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
       - "127.0.0.1:8081:8081"
@@ -97,6 +102,9 @@ services:
     depends_on:
       - prometheus
 
+secrets:
+  authorization-keystore:
+    file: ${JWK_KEYSTORE_PATH}
 
 volumes:
   mechanicflow-postgres-data:
